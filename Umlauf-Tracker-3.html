@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Umlauf">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADB0lEQVR4Xu3cQVLbQBRFUZPKNmDKbmCt7AamrCSDVFGUbZF+wur+n5wzRQ6S8nztxCF390+vJ7jml9vCFuPAOMgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccKAc55UA5yCkHykFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pBTjlQDnK/84ece395/P4vUs3D81u1U5rPywpeVsgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklINNN/hU9n9w6CfPZT8BVo71Dl3edxhHCTX3YRxVFNyHcRRSbR/GUUupfRhHOXX2YRwVFdmHcRRVYR/GUdfyfRhHaWv3YRzVLdyHcTSwah/G0cOSfRhHG/P3YRydTN6HcTQzcx/G0c+0fRhHS3P2YRxdTdiHcTR29D6Mo7dD92Ec7R23D+Ngk3FgHOSUA+UgpxwoB7mKP2V/9afOj/vT/GSNrq7QOL7+nwg+vtp0JR2vrsp7jq/v3WfjR9Yxfs7jR05QYhzpHUmPXys92/T446x/Wbm8F1dfOM4Oe3h+a/H60vrqFpfj7N69vzxu/ZZffqnOM2xL96tbOY7Le/fPQp5Np/I+fsDVLRvHjnv3V4t9/IyrWzaOz9J3D+nxa6Vnmx5/nBu8IV3e9gknMOFbDL5xmWl9OfY9UfY9ar5957nvUTe3fhyUZRxsMg6Mg5xyoBzk1pdj318h7HvUfPvOc9+jbm79OCirxDjSJ0p6/Frp2abHH6fEOE6n4I7UuXfjxs95/MgJqoxjcB+l7l1k5MxHjpnp7v7pdeb3GzHyL8H6anR1FcdBEYVeVqjGONhkHBgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccKAc55UA5yCkHykFOOVAOcsqBcpBTDpSDnHKgHOSUA+UgpxwoBznlQDnIKQfKQU45UA5yyoFykFMOlIOccqAc5JQD5SCnHCgHOeVAOcgpB8pB7g+pebCvrd6H6wAAAABJRU5ErkJggg==">
+<title>Umlauf-Tracker</title>
+<meta name="claude:search" content="Handy-App für Lkw-Fahrer: Umlauf beginnen, Ziel erreicht, Umlauf beenden und Tanken mit Uhrzeit und Kilometerstand erfassen. Am Schichtende gibt es eine Auswertung aller Umläufe mit Kilometern, Fahrzeit, Wiegenummer und Tankstopps. Große Buttons, einfaches helles/dunkles Design.">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--tx:#111827;--mu:#6b7280;--bd:#e5e7eb;--pri:#1d4ed8;--ok:#15803d;--wa:#b45309;--er:#b91c1c;--ac:#0f766e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0f17;--card:#161c28;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2a3344;--pri:#3b82f6;--ok:#22c55e;--wa:#f59e0b;--er:#f87171;--ac:#2dd4bf}}
+:root[data-theme=dark]{--bg:#0b0f17;--card:#161c28;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2a3344;--pri:#3b82f6;--ok:#22c55e;--wa:#f59e0b;--er:#f87171;--ac:#2dd4bf}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:inherit}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.top h1{margin:0}
+.gear{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px}.seg button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:20px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.stat{display:flex;gap:10px}
+.stat>div{flex:1;text-align:center}
+.big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.lbl{font-size:13px;color:var(--mu)}
+.state{font-weight:600;margin-bottom:8px;white-space:pre-line}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:18px;font-size:19px;font-weight:700;color:#fff;margin-bottom:10px;cursor:pointer}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.b1{background:var(--ok)}.b2{background:var(--pri)}.b3{background:var(--er)}.b4{background:var(--wa)}.b5{background:var(--ac)}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd);font-size:16px;padding:12px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov[hidden]{display:none}
+.mod{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:420px}
+.mod h2{margin:0 0 4px;font-size:20px}
+.mod .sub{color:var(--mu);font-size:14px;margin-bottom:10px}
+.mod label{display:block;font-size:14px;color:var(--mu);margin:10px 0 4px}
+.mod input{width:100%;padding:14px;font-size:22px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.err{color:var(--er);font-size:14px;min-height:20px;margin-top:6px}
+.row{display:flex;gap:10px;margin-top:8px}
+.row .btn{margin:0;padding:14px;font-size:17px}
+.um h3{margin:0 0 6px;font-size:18px}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--bd);font-size:15px}
+.ln:last-child{border-bottom:0}
+.ln span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.sum{font-weight:700;font-size:17px;margin-top:8px;display:flex;justify-content:space-between}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:2px 8px;font-size:13px;margin-top:6px}
+.fuel{color:var(--wa);font-weight:600}
+@media print{
+html:root,html:root[data-theme],html:root:not([data-theme=zz]){--bg:#fff;--card:#fff;--tx:#000;--mu:#444;--bd:#bbb;--pri:#1d4ed8;--ok:#15803d;--wa:#92400e;--er:#b91c1c}
+body{background:#fff;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.noprint,.btn,#main,.ov,.gear{display:none!important}
+.wrap{max-width:none;padding:0}
+.card{break-inside:avoid;border:1px solid #999}
+}
+</style>
+
+<div class="wrap" id="main">
+  <div class="top"><h1>🚛 Umlauf-Tracker</h1><button class="gear" id="bSet">⚙ Einstellungen</button></div>
+  <div class="card">
+    <div class="state" id="shiftInfo">Keine Schicht aktiv</div>
+    <button class="btn ghost" id="bShift" style="margin:0">Neue Schicht starten</button>
+  </div>
+  <div class="card">
+    <div class="state" id="state">Kein Umlauf aktiv</div>
+    <div class="stat">
+      <div><div class="big" id="clock">00:00:00</div><div class="lbl">Zeit</div></div>
+      <div><div class="big" id="kmlive">–</div><div class="lbl">Ziele erreicht</div></div>
+    </div>
+  </div>
+  <button class="btn b1" id="bStart">Umlauf beginnen</button>
+  <button class="btn b2" id="bZiel">Ziel erreicht</button>
+  <button class="btn b3" id="bEnd">Umlauf beenden</button>
+  <button class="btn b4" id="bTank">Tanken</button>
+  <button class="btn b5" id="bRep">Schicht auswerten</button>
+</div>
+
+<div class="wrap" id="report" hidden>
+  <h1>Schicht-Auswertung</h1>
+  <div id="repBody"></div>
+  <button class="btn b2 noprint" id="bPdf">PDF teilen / exportieren</button>
+  <button class="btn b3 noprint" id="bEndShift">Schicht beenden</button>
+  <button class="btn ghost noprint" id="bCopy">Auswertung als Text kopieren</button>
+  <button class="btn ghost noprint" id="bBack">← Zurück</button>
+</div>
+
+<div class="ov" id="ov" hidden><div class="mod" id="mod"></div></div>
+
+<script>
+const KEY='umlauf_tracker_v1';
+let S={umlaeufe:[],tanken:[]};
+const NK='umlauf_tracker_name';
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+S.lastLeer=S.lastLeer??null;S.lkw=S.lkw||'';S.auf=S.auf||'';S.ended=S.ended||null;S.umlaeufe=S.umlaeufe||[];S.tanken=S.tanken||[];S.name=S.name||'';
+if(!S.start&&S.umlaeufe.length)S.start=S.umlaeufe[0].start.t;
+const PK='umlauf_tracker_plates';
+const plate=v=>String(v||'').toUpperCase().replace(/[^A-ZÄÖÜ0-9 -]/g,'').replace(/\s+/g,' ').trimStart();
+const lastPlates=()=>{try{return JSON.parse(localStorage.getItem(PK))||{}}catch(e){return {}}};
+const lastName=()=>{try{return localStorage.getItem(NK)||''}catch(e){return ''}};
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const p2=n=>String(n).padStart(2,'0');
+const fT=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const fD=ms=>{const m=Math.max(0,Math.round(ms/60000));return p2(Math.floor(m/60))+':'+p2(m%60)};
+const fN=(n,d=1)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fLG=v=>fN(v>=1000?v/1000:v,2)+' t';
+const active=()=>S.umlaeufe.find(u=>!u.end);
+function lastKm(){let k=null,t=-1;const all=[];
+  S.umlaeufe.forEach(u=>{all.push(u.start);u.stops.forEach(s=>all.push(s));if(u.end)all.push(u.end)});
+  S.tanken.forEach(x=>all.push(x));
+  all.forEach(x=>{if(x.t>t){t=x.t;k=x.km}});return k}
+
+/* ---------- Dialog ---------- */
+function ask(title,sub,fields){return new Promise(res=>{
+  const m=$('mod');
+  m.innerHTML='<h2></h2><div class="sub"></div><div id="fs"></div><div class="err" id="er"></div><div class="row"><button class="btn ghost" id="c">Abbrechen</button><button class="btn b2" id="o">OK</button></div>';
+  m.querySelector('h2').textContent=title;m.querySelector('.sub').textContent=sub;
+  const fs=m.querySelector('#fs');
+  fields.forEach(f=>{const l=document.createElement('label');l.textContent=f.label;const i=document.createElement('input');
+    i.id='f_'+f.id;i.type='text';if(f.plate){i.autocapitalize='characters';i.autocomplete='off';i.addEventListener('input',()=>{i.value=plate(i.value)})}if(!f.text){i.inputMode=f.dec?'decimal':'numeric'}
+    if(f.value!=null)i.value=f.value;fs.append(l,i)});
+  $('ov').hidden=false;setTimeout(()=>fs.querySelector('input')?.focus(),50);
+  const close=v=>{$('ov').hidden=true;res(v)};
+  m.querySelector('#c').onclick=()=>close(null);
+  m.querySelector('#o').onclick=()=>{const out={};
+    for(const f of fields){let v=m.querySelector('#f_'+f.id).value.trim();
+      if(f.text){out[f.id]=v;if(f.req&&!v){m.querySelector('#er').textContent='Bitte '+f.label+' eingeben.';return}continue}
+      if(f.opt&&v===''){out[f.id]=null;continue}
+      if(f.dec){if(v.includes(','))v=v.replace(/\./g,'');v=v.replace(',','.')}else v=v.replace(/[.\s]/g,'').replace(',','.');
+      if(v===''||isNaN(+v)){m.querySelector('#er').textContent='Bitte '+f.label+' eingeben.';return}
+      out[f.id]=+v;
+      if(f.min!=null&&out[f.id]<f.min){m.querySelector('#er').textContent=f.label+' darf nicht kleiner als '+fN(f.min,0)+' sein (letzter Stand).';return}
+      if(f.gt0&&out[f.id]<=0){m.querySelector('#er').textContent=f.label+' muss größer als 0 sein.';return}}
+    close(out)};
+})}
+function confirmBox(title,sub,yes){return new Promise(res=>{
+  const m=$('mod');m.innerHTML='<h2></h2><div class="sub"></div><div class="row"><button class="btn ghost" id="c">Abbrechen</button><button class="btn b3" id="o"></button></div>';
+  m.querySelector('#o').textContent=yes||'Ja';
+  m.querySelector('h2').textContent=title;m.querySelector('.sub').textContent=sub;$('ov').hidden=false;
+  m.querySelector('#c').onclick=()=>{$('ov').hidden=true;res(false)};
+  m.querySelector('#o').onclick=()=>{$('ov').hidden=true;res(true)}})}
+
+function choose(title,sub,opts){return new Promise(res=>{
+  const m=$('mod');m.innerHTML='<h2></h2><div class="sub"></div><div id="ch"></div>';
+  m.querySelector('h2').textContent=title;m.querySelector('.sub').textContent=sub;
+  opts.forEach(o=>{const b=document.createElement('button');b.className='btn '+o.cls;b.textContent=o.label;b.onclick=()=>{$('ov').hidden=true;res(o.v)};m.querySelector('#ch').append(b)});
+  $('ov').hidden=false})}
+/* ---------- Aktionen ---------- */
+$('bStart').onclick=async()=>{
+  if(active())return;
+  const lk=lastKm();
+  const r=await ask('Umlauf beginnen','Uhrzeit wird gespeichert: '+fT(Date.now()),[{id:'km',label:'Aktueller km-Stand',value:lk,min:lk??undefined,dec:false}]);
+  if(!r)return;
+  S.umlaeufe.push({nr:S.umlaeufe.length+1,start:{t:Date.now(),km:r.km},stops:[],end:null,wiege:''});
+  save();render();
+};
+$('bZiel').onclick=async()=>{
+  const u=active();if(!u)return;
+  const lk=lastKm();
+  const r=await ask('Ziel erreicht','Uhrzeit wird gespeichert: '+fT(Date.now()),[{id:'km',label:'Aktueller km-Stand',value:lk,min:lk}]);
+  if(!r)return;u.stops.push({t:Date.now(),km:r.km});save();render();
+};
+$('bEnd').onclick=async()=>{
+  const u=active();if(!u)return;
+  const lk=lastKm();
+  const r=await ask('Umlauf beenden','Uhrzeit wird gespeichert: '+fT(Date.now())+(S.lastLeer!=null?' · Letztes Leergewicht: '+fLG(S.lastLeer):''),[
+    {id:'km',label:'Aktueller km-Stand',value:lk,min:lk},
+    {id:'lg',label:'Leergewicht in t (optional, z. B. 13,34)',opt:true,dec:true,gt0:true},
+    {id:'w',label:'Wiegenummer (optional)',text:true}]);
+  if(!r)return;u.end={t:Date.now(),km:r.km};u.wiege=r.w;u.leer=r.lg;if(r.lg!=null)S.lastLeer=r.lg;save();render();
+};
+$('bTank').onclick=async()=>{
+  const lk=lastKm();
+  const r=await ask('Tanken','Uhrzeit wird gespeichert: '+fT(Date.now()),[
+    {id:'km',label:'Aktueller km-Stand',value:lk,min:lk??undefined},
+    {id:'l',label:'Getankte Liter',dec:true,gt0:true}]);
+  if(!r)return;S.tanken.push({t:Date.now(),km:r.km,liter:r.l});save();render();
+};
+$('bRep').onclick=()=>{buildReport();$('main').hidden=true;$('report').hidden=false;window.scrollTo(0,0)};
+$('bBack').onclick=()=>{$('report').hidden=true;$('main').hidden=false};
+$('bShift').onclick=async()=>{
+  if(S.start&&(S.umlaeufe.length||S.tanken.length)){
+    if(!await confirmBox('Neue Schicht starten?','Die aktuelle Schicht wird gelöscht. Hast du sie schon als PDF exportiert?','Ja, neue Schicht'))return}
+  const pl=lastPlates();
+  const r=await ask('Neue Schicht','Beginn: '+fT(Date.now()),[
+    {id:'n',label:'Dein Name',text:true,req:true,value:lastName()},
+    {id:'k1',label:'Kennzeichen LKW (nur Großbuchstaben und Zahlen)',text:true,plate:true,value:plate(pl.lkw)},
+    {id:'k2',label:'Kennzeichen Auflieger (nur Großbuchstaben und Zahlen)',text:true,plate:true,value:plate(pl.auf)},
+    {id:'lg',label:'Leergewicht in t (optional, ungeladen, z. B. 13,34)',opt:true,dec:true,gt0:true}]);
+  if(!r)return;
+  S={name:r.n,lkw:plate(r.k1).trim(),auf:plate(r.k2).trim(),lastLeer:r.lg!=null?r.lg:(S.lastLeer??null),startLeer:r.lg,start:Date.now(),umlaeufe:[],tanken:[]};save();
+  try{localStorage.setItem(NK,r.n);localStorage.setItem(PK,JSON.stringify({lkw:S.lkw,auf:S.auf}))}catch(e){}
+  render();
+};
+/* ---------- PDF erzeugen & teilen ---------- */
+let pdfModel=[];
+const pdfStr=s=>{
+  const map={'–':'\x96','—':'\x97','·':'\xB7','„':'\x84','“':'\x93','”':'\x94','€':'\x80','✓':'','⛽':'','←':''};
+  let o='';
+  for(const ch of String(s)){if(map[ch]!==undefined)o+=map[ch];else{o+=ch.charCodeAt(0)<256?ch:'?'}}
+  return o.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+};
+function makePdf(model){
+  const W=595,H=842,M=44,pages=[];let cur=[],y=H-M;
+  const put=(t,x,yy,sz,b)=>cur.push('BT /'+(b?'F2':'F1')+' '+sz+' Tf '+x+' '+yy.toFixed(1)+' Td ('+pdfStr(t)+') Tj ET');
+  const need=h=>{if(y-h<M){pages.push(cur);cur=[];y=H-M}};
+  for(const r of model){
+    if(r.t==='title'){need(40);put(r.a,M,y-18,20,true);y-=32}
+    else if(r.t==='h'){need(46);y-=10;put(r.a,M,y-13,13,true);y-=18;cur.push('0.6 w '+M+' '+y.toFixed(1)+' m '+(W-M)+' '+y.toFixed(1)+' l S');y-=6}
+    else if(r.t==='kv'){need(18);put(r.a,M+6,y-12,11,r.bold);put(r.b,300,y-12,11,r.bold);y-=17}
+    else if(r.t==='note'){need(18);put(r.a,M,y-12,11,false);y-=17}
+  }
+  pages.push(cur);
+  const n=pages.length;
+  pages.forEach((p,i)=>p.push('BT /F1 9 Tf '+(W/2-20)+' 24 Td ('+pdfStr('Seite '+(i+1)+' / '+n)+') Tj ET'));
+  const objs=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids ['+pages.map((p,i)=>(5+i*2)+' 0 R').join(' ')+'] /Count '+n+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach((p,i)=>{
+    const pid=5+i*2,cid=6+i*2,c=p.join('\n');
+    objs[pid]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+cid+' 0 R >>';
+    objs[cid]='<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream';
+  });
+  let out='%PDF-1.4\n';const off=[];
+  for(let i=1;i<objs.length;i++){off[i]=out.length;out+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
+  const xr=out.length;
+  out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(let i=1;i<objs.length;i++)out+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  const u8=new Uint8Array(out.length);
+  for(let i=0;i<out.length;i++)u8[i]=out.charCodeAt(i)&255;
+  return u8;
+}
+function pdfName(){return 'Schicht-'+(S.name||'Fahrer').replace(/[^A-Za-z0-9äöüÄÖÜß-]+/g,'-')+'-'+new Date(S.start||Date.now()).toISOString().slice(0,10)+'.pdf'}
+async function sharePdf(){
+  const bytes=makePdf(pdfModel),name=pdfName();
+  if(window.AndroidApp&&AndroidApp.sharePdf){
+    let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    AndroidApp.sharePdf(btoa(bin),name);return}
+  const blob=new Blob([bytes],{type:'application/pdf'});
+  try{
+    const f=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+$('bPdf').onclick=sharePdf;
+$('bEndShift').onclick=async()=>{
+  if(!S.start||S.ended)return;
+  const u=active();
+  if(u){await choose('Umlauf läuft noch','Bitte beende zuerst Umlauf '+u.nr+' mit „Umlauf beenden".',[{v:1,label:'OK',cls:'b2'}]);return}
+  const c=await choose('Schicht beenden','Soll die Auswertung als PDF erstellt werden? Du kannst sie danach teilen oder speichern.',[
+    {v:'pdf',label:'Ja, PDF erstellen',cls:'b2'},{v:'no',label:'Nein, nur beenden',cls:'ghost'},{v:null,label:'Abbrechen',cls:'ghost'}]);
+  if(!c)return;
+  S.ended=Date.now();save();render();buildReport();
+  if(c==='pdf')sharePdf();
+};
+
+/* ---------- Anzeige ---------- */
+function render(){
+  const u=active();
+  const has=!!S.start;
+  $('shiftInfo').textContent=has?'Fahrer: '+(S.name||'–')+' · Schicht seit '+fT(S.start)+' ('+new Date(S.start).toLocaleDateString('de-DE')+')\nLKW: '+(S.lkw||'–')+' · Auflieger: '+(S.auf||'–')+'\nLetztes Leergewicht: '+(S.lastLeer!=null?fLG(S.lastLeer):'–')+(S.ended?'\nSchicht beendet um '+fT(S.ended):''):'Bitte zuerst eine Schicht starten.';
+  $('bShift').textContent=has?'Neue Schicht starten':'Schicht starten';
+  const open=has&&!S.ended;
+  $('bStart').disabled=!open||!!u;$('bZiel').disabled=!u;$('bEnd').disabled=!u;$('bTank').disabled=!open;
+  $('bRep').disabled=!has;
+  if(u){$('state').textContent='Umlauf '+u.nr+' läuft seit '+fT(u.start.t)+' · Ziele: '+u.stops.length;$('kmlive').textContent=u.stops.length}
+  else{$('state').textContent=S.umlaeufe.length?S.umlaeufe.length+' Umlauf/Umläufe erfasst – kein Umlauf aktiv':'Kein Umlauf aktiv';$('kmlive').textContent='–';$('clock').textContent='00:00:00'}
+}
+setInterval(()=>{const u=active();if(!u)return;const s=Math.floor((Date.now()-u.start.t)/1000);
+  $('clock').textContent=p2(Math.floor(s/3600))+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60)},1000);
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let reportText='';
+function buildReport(){
+  let tx='SCHICHT-AUSWERTUNG\nFahrer: '+(S.name||'–')+'\nDatum: '+new Date(S.start||Date.now()).toLocaleDateString('de-DE')+'\nSchichtbeginn: '+fT(S.start||Date.now())+(S.ended?'\nSchichtende: '+fT(S.ended):'')+'\nKennzeichen LKW: '+(S.lkw||'–')+'\nKennzeichen Auflieger: '+(S.auf||'–')+(S.startLeer!=null?'\nLeergewicht bei Schichtbeginn: '+fLG(S.startLeer):'')+'\n\n',tKm=0,tMs=0,tL=0;
+  const pm=[{t:'title',a:'Schicht-Auswertung'}];const KV=(a,b,bold)=>pm.push({t:'kv',a,b,bold});
+  KV('Fahrer',S.name||'–');KV('Datum',new Date(S.start||Date.now()).toLocaleDateString('de-DE'));KV('Schichtbeginn',fT(S.start||Date.now()));
+  if(S.ended)KV('Schichtende',fT(S.ended));
+  KV('Kennzeichen LKW',S.lkw||'–');KV('Kennzeichen Auflieger',S.auf||'–');
+  if(S.startLeer!=null)KV('Leergewicht bei Schichtbeginn',fLG(S.startLeer));
+  let h='<div class="card"><div class="ln"><span>Fahrer</span><span>'+esc(S.name||'–')+'</span></div><div class="ln"><span>Datum</span><span>'+new Date(S.start||Date.now()).toLocaleDateString('de-DE')+'</span></div><div class="ln"><span>Schichtbeginn</span><span>'+fT(S.start||Date.now())+'</span></div><div class="ln"><span>Kennzeichen LKW</span><span>'+esc(S.lkw||'–')+'</span></div><div class="ln"><span>Kennzeichen Auflieger</span><span>'+esc(S.auf||'–')+'</span></div>'+(S.startLeer!=null?'<div class="ln"><span>Leergewicht bei Schichtbeginn</span><span>'+fLG(S.startLeer)+'</span></div>':'')+''+(S.ended?'<div class="ln"><span>Schichtende</span><span>'+fT(S.ended)+'</span></div>':'')+'<div class="ln"><span>Ausgewertet um</span><span>'+fT(Date.now())+'</span></div></div>';
+  const inUm=new Set();
+  S.umlaeufe.forEach(u=>{
+    const endT=u.end?u.end.t:Date.now(),endK=u.end?u.end.km:lastKm();
+    const km=endK-u.start.km,ms=endT-u.start.t;
+    if(u.end){tKm+=km;tMs+=ms}
+    h+='<div class="card um"><h3>Umlauf '+u.nr+(u.end?'':' (läuft noch)')+'</h3>';
+    tx+='Umlauf '+u.nr+(u.end?'':' (läuft noch)')+'\n';pm.push({t:'h',a:'Umlauf '+u.nr+(u.end?'':' (läuft noch)')});
+    const L=(a,b)=>{h+='<div class="ln"><span>'+esc(a)+'</span><span>'+esc(b)+'</span></div>';tx+='  '+a+': '+b+'\n';KV(a,b)};
+    L('Beginn',fT(u.start.t)+' · '+fN(u.start.km,0)+' km');
+    let pt=u.start.t,pk=u.start.km;
+    u.stops.forEach((s,i)=>{L('Ziel '+(i+1),fT(s.t)+' · '+fN(s.km,0)+' km  (+'+fN(s.km-pk,0)+' km, '+fD(s.t-pt)+' h)');pt=s.t;pk=s.km});
+    if(u.end)L('Ende',fT(u.end.t)+' · '+fN(u.end.km,0)+' km');
+    S.tanken.filter(x=>x.t>=u.start.t&&x.t<=endT).forEach(x=>{inUm.add(x);
+      h+='<div class="ln fuel"><span>⛽ Getankt '+fT(x.t)+'</span><span>'+fN(x.liter,2)+' l · '+fN(x.km,0)+' km</span></div>';
+      tx+='  Getankt '+fT(x.t)+': '+fN(x.liter,2)+' l bei '+fN(x.km,0)+' km\n';tL+=x.liter;KV('Getankt '+fT(x.t),fN(x.liter,2)+' l · '+fN(x.km,0)+' km')});
+    h+='<div class="sum"><span>'+fN(km,0)+' km</span><span>'+fD(ms)+' h</span></div>';
+    tx+='  Gesamt: '+fN(km,0)+' km, '+fD(ms)+' h\n';KV('Gesamt',fN(km,0)+' km · '+fD(ms)+' h',true);
+    if(u.leer!=null){h+='<span class="tag">Leergewicht: '+fLG(u.leer)+'</span> ';tx+='  Leergewicht: '+fLG(u.leer)+'\n';KV('Leergewicht',fLG(u.leer))}
+    if(u.wiege){h+='<span class="tag">Wiegenummer: '+esc(u.wiege)+'</span>';tx+='  Wiegenummer: '+u.wiege+'\n';KV('Wiegenummer',u.wiege)}
+    h+='</div>';tx+='\n';
+  });
+  const rest=S.tanken.filter(x=>!inUm.has(x));
+  if(rest.length){
+    h+='<div class="card"><h3 style="margin:0 0 6px;font-size:18px">Tanken außerhalb eines Umlaufs</h3>';tx+='Tanken außerhalb eines Umlaufs\n';pm.push({t:'h',a:'Tanken außerhalb eines Umlaufs'});
+    rest.forEach(x=>{tL+=x.liter;
+      h+='<div class="ln fuel"><span>⛽ '+fT(x.t)+'</span><span>'+fN(x.liter,2)+' l · '+fN(x.km,0)+' km</span></div>';
+      tx+='  '+fT(x.t)+': '+fN(x.liter,2)+' l bei '+fN(x.km,0)+' km\n';KV('Getankt '+fT(x.t),fN(x.liter,2)+' l · '+fN(x.km,0)+' km')});
+    h+='</div>';tx+='\n'}
+  h+='<div class="card"><h3 style="margin:0 0 6px;font-size:18px">Gesamt (beendete Umläufe)</h3>'+
+    '<div class="ln"><span>Kilometer</span><span>'+fN(tKm,0)+' km</span></div>'+
+    '<div class="ln"><span>Fahrzeit</span><span>'+fD(tMs)+' h</span></div>'+
+    '<div class="ln"><span>Getankt</span><span>'+fN(tL,2)+' l</span></div></div>';
+  pm.push({t:'h',a:'Gesamt (beendete Umläufe)'});KV('Kilometer',fN(tKm,0)+' km');KV('Fahrzeit',fD(tMs)+' h');KV('Getankt',fN(tL,2)+' l');
+  tx+='GESAMT: '+fN(tKm,0)+' km, '+fD(tMs)+' h, '+fN(tL,2)+' l getankt\n';
+  if(!S.umlaeufe.length&&!S.tanken.length)h+='<div class="card">Noch nichts erfasst.</div>';
+  if(!S.umlaeufe.length&&!S.tanken.length)pm.push({t:'note',a:'Noch nichts erfasst.'});
+  pm.push({t:'note',a:'Ausgewertet um '+fT(Date.now())});
+  pdfModel=pm;
+  $('repBody').innerHTML=h;reportText=tx;
+  $('bEndShift').disabled=!!S.ended;$('bEndShift').textContent=S.ended?'Schicht beendet ✓':'Schicht beenden';
+}
+$('bCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(reportText);$('bCopy').textContent='Kopiert ✓'}
+  catch(e){$('bCopy').textContent='Kopieren nicht möglich'}
+  setTimeout(()=>$('bCopy').textContent='Auswertung als Text kopieren',2000)};
+
+/* ---------- Darstellung & Einstellungen ---------- */
+const TK='umlauf_tracker_theme';
+const getTheme=()=>{try{return localStorage.getItem(TK)||'auto'}catch(e){return 'auto'}};
+function applyTheme(v){if(v==='light'||v==='dark')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}
+applyTheme(getTheme());
+$('bSet').onclick=()=>{
+  const m=$('mod'),has=!!S.start,old=getTheme();let th=old;
+  m.innerHTML='<h2>Einstellungen</h2><div class="sub"></div><div id="sf"></div><label>Darstellung</label><div class="seg" id="seg"><button data-v="auto">Automatisch</button><button data-v="light">Hell</button><button data-v="dark">Dunkel</button></div><div class="err" id="er"></div><div class="row"><button class="btn ghost" id="c">Abbrechen</button><button class="btn b2" id="o">Speichern</button></div>';
+  m.querySelector('.sub').textContent=has?'Angaben der laufenden Schicht korrigieren':'Name und Kennzeichen lassen sich nach dem Start einer Schicht ändern.';
+  const fl={};
+  if(has){[['n','Dein Name',S.name],['k1','Kennzeichen LKW',plate(S.lkw)],['k2','Kennzeichen Auflieger',plate(S.auf)],['lg','Leergewicht bei Schichtbeginn in t',S.startLeer!=null?String(S.startLeer>=1000?S.startLeer/1000:S.startLeer).replace('.',','):'']].forEach(([id,lb,val])=>{
+    const l=document.createElement('label');l.textContent=lb;const i=document.createElement('input');i.type='text';i.value=val||'';if(id==='k1'||id==='k2'){i.autocapitalize='characters';i.addEventListener('input',()=>{i.value=plate(i.value)})}fl[id]=i;m.querySelector('#sf').append(l,i)})}
+  const mark=()=>m.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===th));
+  m.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{th=b.dataset.v;applyTheme(th);mark()});
+  mark();$('ov').hidden=false;
+  m.querySelector('#c').onclick=()=>{applyTheme(old);$('ov').hidden=true};
+  m.querySelector('#o').onclick=()=>{
+    if(has){const n=fl.n.value.trim();if(!n){m.querySelector('#er').textContent='Bitte Dein Name eingeben.';return}
+      let lv=fl.lg.value.trim().replace(/\s/g,'');if(lv.includes(','))lv=lv.replace(/\./g,'');lv=lv.replace(',','.');
+      if(lv!==''&&(isNaN(+lv)||+lv<=0||+lv>100)){m.querySelector('#er').textContent='Bitte ein gültiges Leergewicht eingeben.';return}
+      S.name=n;S.lkw=plate(fl.k1.value).trim();S.auf=plate(fl.k2.value).trim();
+      const nl=lv===''?null:+lv;if(S.lastLeer===S.startLeer&&!S.umlaeufe.some(u=>u.leer!=null))S.lastLeer=nl;S.startLeer=nl;save();
+      try{localStorage.setItem(NK,S.name);localStorage.setItem(PK,JSON.stringify({lkw:S.lkw,auf:S.auf}))}catch(e){}}
+    try{localStorage.setItem(TK,th)}catch(e){}
+    $('ov').hidden=true;render()};
+};
+
+render();
+</script>
+</body>
+</html>
