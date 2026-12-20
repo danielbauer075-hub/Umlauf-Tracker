@@ -436,7 +436,7 @@ let _db=null;
 function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('deneke_docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 function idbReq(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('docs',mode),s=t.objectStore('docs'),q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}))}
 const docPut=d=>idbReq('readwrite',s=>s.put(d));
-const docGet=id=>idbReq('readonly',s=>s.get(id));
+let docGet=id=>idbReq('readonly',s=>s.get(id));
 const docAll=()=>idbReq('readonly',s=>s.getAll());
 const docDel=id=>idbReq('readwrite',s=>s.delete(id));
 
@@ -1221,7 +1221,7 @@ const PLK='umlauf_tracker_plans',PNK='umlauf_tracker_planname';
 let PL=[];try{PL=JSON.parse(localStorage.getItem(PLK))||[]}catch(e){}
 const savePL=()=>{try{localStorage.setItem(PLK,JSON.stringify(PL))}catch(e){}try{pushPlanToApp()}catch(e){}try{syncInfo()}catch(e){}};
 const myPlanName=()=>{try{const v=localStorage.getItem(PNK);if(v!==null)return v}catch(e){}return (lastName().trim().split(/\s+/).pop())||''};
-const normN=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const normN=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
 const nameParts=n=>String(n||'').split(/\s+und\s+|\s*[&+\/,]\s*/i).map(x=>x.trim()).filter(Boolean);
 const isMe=n=>{const me=normN(myPlanName());return !!me&&(normN(n)===me||nameParts(n).some(x=>normN(x)===me))};
 const isoOf=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -1258,9 +1258,9 @@ function renderPlan(){
     if(!rows.has(k))rows.set(k,{dept:e.dept||'',truck:e.truck||'',trailer:e.trailer||'',F:[],S:[],N:[]});
     rows.get(k)[e.shift].push(e)});
   let rl=[...rows.values()];
-  if(mineOnly)rl=rl.filter(r=>['F','S','N'].some(s=>r[s].some(e=>e.names.some(isMe))));
   const openOnly=$('pOpen').checked;
-  if(openOnly)rl=rl.filter(r=>['F','S','N'].some(s=>r[s].some(e=>e.open&&!e.names.length)));
+  const hasMe=r=>['F','S','N'].some(s=>r[s].some(e=>e.names.some(isMe))),hasOpen=r=>['F','S','N'].some(s=>r[s].some(e=>e.open&&!e.names.length));
+  if(mineOnly||openOnly)rl=rl.filter(r=>(mineOnly&&hasMe(r))||(openOnly&&hasOpen(r)));
   rl.sort((a,b)=>a.dept.localeCompare(b.dept)||a.truck.localeCompare(b.truck,'de',{numeric:true}));
   if(rl.length){
     h+='<div class="ptw"><table class="ptb"><thead><tr><th>Fahrzeug</th><th><i class="sF gi">F</i> Früh</th><th><i class="sS gi">S</i> Spät</th><th><i class="sN gi">N</i> Nacht</th></tr></thead><tbody>';
@@ -1562,13 +1562,16 @@ const TK='umlauf_tracker_theme';
 const getTheme=()=>{try{return localStorage.getItem(TK)||'auto'}catch(e){return 'auto'}};
 function applyTheme(v){if(v==='light'||v==='dark')document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme')}
 applyTheme(getTheme());
+let CODES=[['Nassschnitzel','12 88 70'],['K und B abgepr.','12 88 50'],['K und B','12 88 60'],['Pressschnitzel','12 88 80']];
+let codesExtra=null;
 $('bCodes').onclick=()=>{
-  const rows=[['Nassschnitzel','12 88 70'],['K und B abgepr.','12 88 50'],['K und B','12 88 60'],['Pressschnitzel','12 88 80']];
+  const rows=CODES;
   const m=$('mod');
   m.innerHTML='<h2>Codes Mehrum</h2><div class="sub">Kokü Mehrum</div><div id="cd"></div><div class="row"><button class="btn b2" id="o">Schließen</button></div>';
   const d=m.querySelector('#cd');
   rows.forEach(r=>{const x=document.createElement('div');x.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line,#8884);font-size:1.05rem';
     const a=document.createElement('span');a.textContent=r[0];const b=document.createElement('b');b.textContent=r[1];b.style.letterSpacing='1px';x.append(a,b);d.append(x)});
+  if(codesExtra)codesExtra(m);
   $('ov').hidden=false;m.querySelector('#o').onclick=()=>{$('ov').hidden=true}};
 $('bSetName').onclick=async()=>{
   const r=await ask('Name ändern','Dein Name steht auf Auswertungen und dem Stundenzettel.',[{id:'n',label:'Dein Name',text:true,req:true,value:lastName()}]);
@@ -1809,6 +1812,7 @@ $('rFile').onchange=async()=>{const f=$('rFile').files[0];if(!f)return;
   try{for(const x of (d.docs||[]))if(x&&x.id&&x.data)await docPut(x)}catch(e){}
   location.reload()};
 show('main');
+
 render();
 applyWidgetActions();
 runHashAction();
