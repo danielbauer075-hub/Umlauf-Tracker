@@ -49,6 +49,7 @@ h1{font-size:20px;margin:4px 0 12px}
 .sw{position:relative;margin-bottom:12px;border-radius:14px;overflow:hidden}.sw .card{margin:0;position:relative;transition:transform .2s;touch-action:pan-y;user-select:none}
 .swa{position:absolute;top:0;right:0;bottom:0;width:168px;display:flex}.swb{flex:1;border:0;color:#fff;font-size:13px;font-weight:700;line-height:1.5;cursor:pointer}.swb.e{background:#1d4ed8}.swb.d{background:#c62828}
 .top .logo{height:44px;width:auto;margin-right:8px;flex:none}.top h1{font-size:20px;line-height:1.15}
+.ptb td.opn{background:rgba(250,204,21,.22)}.ptb .open2{font-size:12px;font-weight:700;color:#a16207}:root[data-theme=dark] .ptb .open2{color:#facc15}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ptb .open2{color:#facc15}}
 .ptw{overflow-x:auto;margin-top:8px}.ptb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
 .ptb th{font-size:12px;text-align:left;color:var(--mu);padding:6px 4px;border-bottom:2px solid var(--bd)}.ptb th:first-child,.ptb td.tk{width:25%}
 .ptb td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top;word-break:break-word}.ptb tr.dep td{background:var(--bg);font-weight:700;font-size:13px;color:var(--mu);padding:5px 4px}
@@ -323,12 +324,14 @@ $('bTank').onclick=async()=>{
 };
 $('bRep').onclick=()=>openReport(S,'main');
 $('bBack').onclick=()=>{if(backTo==='hist')renderHist();show(backTo)};
-function newShiftObj(start,pl){return {name:lastName(),lkw:plate(pl.lkw).trim(),auf:plate(pl.auf).trim(),lastLeer:S.lastLeer??null,startLeer:null,start,umlaeufe:[],tanken:[],pausen:[]}}
+function newShiftObj(start,pl){try{const pp=window.planPlatesNow&&planPlatesNow(start);if(pp&&(pp.lkw||pp.auf))pl={lkw:pp.lkw||pl.lkw,auf:pp.auf||pl.auf}}catch(e){}
+  return {name:lastName(),lkw:plate(pl.lkw).trim(),auf:plate(pl.auf).trim(),lastLeer:S.lastLeer??null,startLeer:null,start,umlaeufe:[],tanken:[],pausen:[]}}
 $('bShift').onclick=async()=>{
   if(S.start&&!S.ended&&(S.umlaeufe.length||S.tanken.length)){
     if(!await confirmBox('Neu einstempeln?','Du bist noch eingestempelt. Die aktuelle Schicht wird in der Historie gespeichert.','Ja, neu einstempeln'))return}
-  const pl=lastPlates();
-  const r=await ask('Einstempeln','Arbeitsbeginn: '+fT(Date.now())+' · '+(lastName()||''),[
+  let pl=lastPlates(),src='';
+  try{const pp=window.planPlatesNow&&planPlatesNow();if(pp&&(pp.lkw||pp.auf)){pl={lkw:pp.lkw||pl.lkw,auf:pp.auf||pl.auf};src=' · aus Schichtplan: '+SHN[pp.shift]}}catch(e){}
+  const r=await ask('Einstempeln','Arbeitsbeginn: '+fT(Date.now())+' · '+(lastName()||'')+src,[
     {id:'k1',label:'Kennzeichen LKW (nur Großbuchstaben und Zahlen)',text:true,plate:true,value:plate(pl.lkw)},
     {id:'k2',label:'Kennzeichen Auflieger (nur Großbuchstaben und Zahlen)',text:true,plate:true,value:plate(pl.auf)},
     {id:'lg',label:'Leergewicht in t (optional, ungeladen, z. B. 13,34)',opt:true,dec:true,gt0:true}]);
@@ -665,12 +668,17 @@ async function parsePlanPage(page){
   const ol=await page.getOperatorList();
   let m=[1,0,0,1,0,0];const st=[];
   const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]];
-  const segs=[];
+  const segs=[],segsAll=[],yellow=[];
+  let fillY=false,pend=[];
   for(let k=0;k<ol.fnArray.length;k++){
     const f=ol.fnArray[k],a=ol.argsArray[k];
     if(f===O.save)st.push(m.slice());
     else if(f===O.restore)m=st.pop()||m;
     else if(f===O.transform)m=mul(a,m);
+    else if(f===O.setFillRGBColor){fillY=a[0]>=235&&a[1]>=235&&a[2]<=90}
+    else if(f===O.fill||f===O.eoFill||f===O.fillStroke||f===O.eoFillStroke||f===O.closeFillStroke||f===O.closeEOFillStroke){
+      if(fillY)pend.forEach(r=>yellow.push(r));pend=[]}
+    else if(f===O.endPath||f===O.stroke||f===O.closeStroke)pend=[];
     else if(f===O.constructPath){
       const ops=a[0],c=a[1];let p=0;
       for(const op of ops){
@@ -678,6 +686,8 @@ async function parsePlanPage(page){
           const x=c[p],y=c[p+1],w=c[p+2],h=c[p+3];p+=4;
           const xa=x*m[0]+y*m[2]+m[4],ya=x*m[1]+y*m[3]+m[5],xb=(x+w)*m[0]+(y+h)*m[2]+m[4],yb=(x+w)*m[1]+(y+h)*m[3]+m[5];
           const x0=Math.min(xa,xb),x1=Math.max(xa,xb),t=H-Math.max(ya,yb),b=H-Math.min(ya,yb);
+          if(b-t<3)segsAll.push({x0,x1,y:(t+b)/2});
+          if(b-t>=3&&x1-x0>=3)pend.push({x0,x1,t,b});
           if(x1-x0>=100&&b-t<3)segs.push({x0,x1,y:(t+b)/2});
         }else if(op===O.moveTo||op===O.lineTo)p+=2;
         else if(op===O.curveTo)p+=6;
@@ -692,6 +702,7 @@ async function parsePlanPage(page){
   if(!blocks.length)return null;
   blocks.forEach(bl=>{
     const inner=uniq(segs.filter(s=>s.y>bl.a+8&&s.y<bl.b-8&&s.x0<left0+cw).map(s=>s.y));
+    bl.lined=inner.length===2;
     bl.rows=inner.length===2?[bl.a,inner[0],inner[1],bl.b]:[bl.a,bl.a+(bl.b-bl.a)/3,bl.a+2*(bl.b-bl.a)/3,bl.b];
   });
   // Abteilungs-Überschriften
@@ -708,9 +719,24 @@ async function parsePlanPage(page){
     const cell=(k,r)=>cells[k+'_'+r]||(cells[k+'_'+r]={names:[],tx:[]});
     for(const i of it){
       if(!inb(i)||i.cx<left0-1||i.cx>=right+2)continue;
-      if(i.rot==='down')cell(dayOf(i.cx),rowOf(i.cy)).names.push(i);
+      if(i.rot==='down'){
+        // Verbundene Zelle (z. B. „Jens und Florian“ über Früh+Spät+Nacht): fehlt die Trennlinie
+        // an der Namensspalte, gilt der Name auch für die Nachbarzeile.
+        let r=rowOf(i.cy),r0=r,r1=r;
+        if(bl.lined&&!misc){
+          const has=y=>segsAll.some(s=>Math.abs(s.y-y)<2.5&&s.x0-1<=i.cx&&s.x1+1>=i.cx);
+          while(r0>0&&!has(bl.rows[r0]))r0--;
+          while(r1<2&&!has(bl.rows[r1+1]))r1++;
+        }
+        for(let q=r0;q<=r1;q++)cell(dayOf(i.cx),q).names.push(i);
+      }
       else if(!i.rot&&!/^Abt\.?\s/i.test(i.s))cell(dayOf(i.cx),rowOf(i.cy)).tx.push(i);
     }
+    // Gelbe Felder = Freischichten, die noch besetzt werden müssen
+    if(!misc)for(const y of yellow){
+      const cx=(y.x0+y.x1)/2,cy=(y.t+y.b)/2;
+      if(cy<bl.a||cy>bl.b||cx<left0||cx>=right)continue;
+      const c=cell(dayOf(cx),rowOf(cy));c.open=true}
     for(const key in cells){
       const [k,r]=key.split('_').map(Number),c=cells[key];
       // Textzeilen: gleiche Zeile (y) zusammenfassen
@@ -718,9 +744,9 @@ async function parsePlanPage(page){
       c.tx.sort((a,b)=>a.cy-b.cy||a.x0-b.x0).forEach(t=>{const last=rows[rows.length-1];if(last&&Math.abs(last.cy-t.cy)<2.5)last.s+=' '+t.s;else rows.push({cy:t.cy,s:t.s})});
       const lines=rows.map(x=>x.s);
       const names=c.names.sort((a,b)=>a.cy-b.cy).map(x=>x.s);
-      if(!lines.length&&!names.length)continue;
+      if(!lines.length&&!names.length&&!c.open)continue;
       if(misc)entries.push({d:days[k],shift:'',misc:true,lines,names,dept:'',truck:'',trailer:''});
-      else entries.push({d:days[k],shift:'FSN'[r],truck:lab[0]||'',trailer:lab.slice(1).join(' / '),dept,names,lines});
+      else entries.push({d:days[k],shift:'FSN'[r],truck:lab[0]||'',trailer:lab.slice(1).join(' / '),dept,names,lines,open:!!c.open});
     }
   }
   return {start:days[0],end:days[n-1],kw,year:+days[0].slice(0,4),days,entries};
@@ -736,7 +762,8 @@ let PL=[];try{PL=JSON.parse(localStorage.getItem(PLK))||[]}catch(e){}
 const savePL=()=>{try{localStorage.setItem(PLK,JSON.stringify(PL))}catch(e){}};
 const myPlanName=()=>{try{const v=localStorage.getItem(PNK);if(v!==null)return v}catch(e){}return (lastName().trim().split(/\s+/).pop())||''};
 const normN=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
-const isMe=n=>{const me=normN(myPlanName());return !!me&&normN(n)===me};
+const nameParts=n=>String(n||'').split(/\s+und\s+|\s*[&+\/,]\s*/i).map(x=>x.trim()).filter(Boolean);
+const isMe=n=>{const me=normN(myPlanName());return !!me&&(normN(n)===me||nameParts(n).some(x=>normN(x)===me))};
 const isoOf=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const SHN={F:'Frühschicht',S:'Spätschicht',N:'Nachtschicht'};
 let pMon=new Date();pMon.setDate(1);pMon.setHours(0,0,0,0);
@@ -765,7 +792,7 @@ function renderPlan(){
   else if(!normN(myPlanName()))h+='<div class="lbl">Trage oben deinen Namen ein, dann werden deine Schichten markiert.</div>';
   // Tabelle: je Fahrzeug eine Zeile, Spalten Früh / Spät / Nacht
   const rows=new Map();
-  all.filter(e=>!e.misc&&e.shift&&(e.names.length||e.lines.length)).forEach(e=>{
+  all.filter(e=>!e.misc&&e.shift&&(e.names.length||e.lines.length||e.open)).forEach(e=>{
     const k=(e.dept||'')+'|'+(e.truck||'')+'|'+(e.trailer||'');
     if(!rows.has(k))rows.set(k,{dept:e.dept||'',truck:e.truck||'',trailer:e.trailer||'',F:[],S:[],N:[]});
     rows.get(k)[e.shift].push(e)});
@@ -782,7 +809,8 @@ function renderPlan(){
         const es=r[s],me=es.some(e=>e.names.some(isMe));
         const nm=[];es.forEach(e=>e.names.forEach(n=>nm.push(n)));
         const ln=[];es.forEach(e=>e.lines.forEach(l=>ln.push(l)));
-        h+='<td class="'+(me?'mine':'')+'">'+(nm.length?nm.map(n=>'<div class="nm'+(isMe(n)?' you2':'')+'">'+esc(n)+'</div>').join(''):'<span class="lbl">–</span>')+(ln.length?'<div class="pt2">'+ln.map(esc).join('<br>')+'</div>':'')+'</td>'});
+        const opn=es.some(e=>e.open&&!e.names.length);
+        h+='<td class="'+(me?'mine':'')+(opn?' opn':'')+'">'+(opn?'<div class="open2">⚠ frei, noch zu besetzen</div>':'')+(nm.length?nm.map(n=>'<div class="nm'+(isMe(n)?' you2':'')+'">'+esc(n)+'</div>').join(''):(opn?'':'<span class="lbl">–</span>'))+(ln.length?'<div class="pt2">'+ln.map(esc).join('<br>')+'</div>':'')+'</td>'});
       h+='</tr>'});
     h+='</tbody></table></div>'}
   const misc=all.filter(e=>e.misc);
@@ -850,7 +878,7 @@ function buildIcs(list,sz){
   list.forEach(({e,iso})=>{
     const [a,b]=sz[e.shift],d=iso.replace(/-/g,''),nx=new Date(iso+'T12:00:00');nx.setDate(nx.getDate()+1);const dn=isoOf(nx).replace(/-/g,'');
     const t=x=>x.replace(':','')+'00',over=b<=a;
-    const partner=e.names.filter(n=>!isMe(n));
+    const me0=normN(myPlanName()),partner=e.names.flatMap(nameParts).filter(n=>normN(n)!==me0);
     const desc=[e.truck?'Zugmaschine: '+e.truck:'',e.trailer?'Auflieger: '+e.trailer:'',e.dept?'Abteilung: '+e.dept:'',partner.length?'Mit: '+partner.join(' + '):'',...e.lines].filter(Boolean).join('\n');
     L.push('BEGIN:VEVENT','UID:'+iso+'-'+e.shift+'-'+(e.truck||'x').replace(/\W/g,'')+'@umlauf-tracker','DTSTAMP:'+stamp,
       'DTSTART:'+d+'T'+t(a),'DTEND:'+(over?dn:d)+'T'+t(b),
@@ -882,6 +910,24 @@ $('pIcs').onclick=async()=>{
   try{localStorage.setItem(SZK,JSON.stringify(sz))}catch(e){}
   await shareIcs(buildIcs(list,sz),'Meine-Schichten.ics');
   pmsg(list.length+' Schichten exportiert. Wähle im Menü „Kalender" bzw. öffne die Datei, um sie zu importieren.')};
+
+/* ---------- Kennzeichen aus dem Schichtplan für den Schichtbeginn ---------- */
+const plateOnly=s=>{const m=/[A-ZÄÖÜ]{1,3}[ -]?[A-ZÄÖÜ]{1,2}[ -]?\d{1,4}[EH]?/i.exec(String(s||'').replace(/\([^)]*\)/g,' '));return m?m[0].toUpperCase().replace(/\s+/g,' ').trim():''};
+/* Passende eigene Schicht zur aktuellen Uhrzeit: nimmt die Schicht, deren Beginn am nächsten liegt (inkl. Nachtschicht von gestern) */
+function planPlatesNow(now){
+  now=now||Date.now();
+  if(!normN(myPlanName())||!PL.length)return null;
+  const sz=getSZ(),dn=new Date(now),isoT=isoOf(dn),y=new Date(dn);y.setDate(y.getDate()-1);const isoY=isoOf(y);
+  const at=(iso,hm)=>{const [h,m]=hm.split(':').map(Number),d=new Date(iso+'T00:00:00');d.setHours(h,m,0,0);return d.getTime()};
+  let best=null;
+  PL.forEach(w=>w.entries.forEach(e=>{
+    if(e.misc||!e.shift||!e.names.some(isMe))return;
+    if(e.d!==isoT&&!(e.d===isoY&&e.shift==='N'))return;
+    const dist=Math.abs(now-at(e.d,sz[e.shift][0]));
+    if(!best||dist<best.dist)best={dist,e}}));
+  if(!best||best.dist>9*36e5)return null;
+  const e=best.e;
+  return {lkw:plateOnly(e.truck),auf:plateOnly(e.trailer),shift:e.shift,truck:e.truck,trailer:e.trailer}}
 
 
 /* ---------- Anzeige ---------- */
